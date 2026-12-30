@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0b1020" />
+<title>Four in a Row — Connect Four</title>
+<style>
+  :root{
+    --bg:#0b1020;--bg2:#111a31;--panel:rgba(19,29,52,.82);--panel2:#172441;
+    --line:rgba(160,185,226,.14);--muted:#91a2c2;--text:#f4f7ff;
+    --red:#ff5b72;--red2:#c52e53;--yellow:#ffd166;--yellow2:#e69b28;
+    --cyan:#63e5e0;--green:#72e2a4;--shadow:0 24px 70px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html{min-height:100%;background:var(--bg)}
+  body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 50% -15%,rgba(57,91,168,.28),transparent 48%),radial-gradient(circle at 0% 70%,rgba(28,147,151,.10),transparent 28%),linear-gradient(145deg,#0a0f1e,#101a31 55%,#0a1020);}
+  button,select{font:inherit}
+  button:focus-visible,select:focus-visible{outline:3px solid rgba(99,229,224,.75);outline-offset:3px}
+  .app{width:min(1160px,100%);margin:0 auto;padding:28px 22px 34px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:27px}
+  .brand{display:flex;align-items:center;gap:13px}
+  .brand-mark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#263f70,#152747);border:1px solid rgba(143,180,255,.22);box-shadow:0 8px 24px rgba(28,62,119,.35)}
+  .brand-mark svg{width:25px;height:25px}
+  .brand-name{font-weight:850;letter-spacing:.13em;font-size:13px;color:#dbe7ff}
+  .brand-sub{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.06em}
+  .top-actions{display:flex;align-items:center;gap:9px}
+  .icon-btn,.ghost-btn,.primary-btn,.mode-btn{border:1px solid var(--line);color:var(--text);background:rgba(24,37,65,.72);border-radius:12px;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+  .icon-btn{width:42px;height:42px;display:grid;place-items:center;font-size:17px}
+  .icon-btn:hover,.ghost-btn:hover,.mode-btn:hover{border-color:rgba(120,170,240,.48);background:#203254}
+  button:active{transform:translateY(1px) scale(.99)}
+  .hero{text-align:center;margin:0 auto 24px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;color:#9eebea;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;margin-bottom:9px}
+  .eyebrow:before,.eyebrow:after{content:"";width:19px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan))}
+  .eyebrow:after{transform:rotate(180deg)}
+  h1{font-size:clamp(32px,5vw,49px);line-height:1.04;letter-spacing:-.045em;margin:0;font-weight:900}
+  h1 span{background:linear-gradient(90deg,#fff 10%,#a9d9ff 52%,#67e8dc);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{margin:10px auto 0;color:var(--muted);font-size:14px;max-width:520px;line-height:1.55}
+  .game-layout{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:20px;align-items:start}
+  .game-card,.side-card{background:linear-gradient(155deg,rgba(25,39,68,.92),rgba(15,25,47,.94));border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+  .game-card{padding:20px;min-width:0}
+  .game-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px;flex-wrap:wrap}
+  .mode-switch{display:flex;padding:4px;border-radius:13px;background:rgba(7,14,29,.55);border:1px solid rgba(148,174,220,.12);gap:4px}
+  .mode-btn{border:0;background:transparent;color:#91a2c2;padding:9px 13px;font-size:12px;font-weight:750;border-radius:9px}
+  .mode-btn.active{background:#2a3e64;color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.2)}
+  .difficulty-wrap{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;font-weight:700}
+  select{color:#eaf1ff;background:#172744;border:1px solid rgba(150,178,225,.2);border-radius:10px;padding:8px 30px 8px 11px;font-size:12px;font-weight:700;cursor:pointer;outline:none}
+  select option{background:#172744}
+  .score-strip{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:15px}
+  .player-card{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid rgba(150,178,225,.13);background:rgba(8,16,33,.32);border-radius:14px;min-width:0;transition:border-color .2s,background .2s}
+  .player-card.active{border-color:rgba(99,229,224,.58);background:rgba(42,91,103,.2);box-shadow:inset 0 0 0 1px rgba(99,229,224,.08)}
+  .player-card.right{flex-direction:row-reverse;text-align:right}
+  .player-token{width:20px;height:20px;border-radius:50%;flex:0 0 auto;box-shadow:inset 0 3px 5px rgba(255,255,255,.28),inset 0 -4px 6px rgba(0,0,0,.22),0 3px 9px rgba(0,0,0,.25)}
+  .player-token.red{background:radial-gradient(circle at 32% 25%,#ffb1b7,var(--red) 48%,var(--red2))}
+  .player-token.yellow{background:radial-gradient(circle at 32% 25%,#fff2b4,var(--yellow) 48%,var(--yellow2))}
+  .player-name{font-size:11px;color:#dbe5fa;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .player-caption{font-size:9px;color:var(--muted);margin-top:3px}
+  .player-points{margin-left:auto;font-size:20px;font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .player-card.right .player-points{margin-left:0;margin-right:auto}
+  .vs-mark{color:#7285a8;font-size:10px;font-weight:900;letter-spacing:.15em}
+  .turn-banner{display:flex;justify-content:center;align-items:center;gap:9px;color:#b9c9e6;font-size:12px;margin:0 0 13px;min-height:20px;font-weight:650}
+  .turn-dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 13px currentColor}
+  .turn-dot.yellow{background:var(--yellow)}
+  .board-wrap{position:relative;width:min(100%,665px);margin:0 auto;border-radius:20px;padding:13px;background:linear-gradient(145deg,#4165a5,#203e75 48%,#172c55);box-shadow:0 15px 36px rgba(0,0,0,.32),inset 0 2px 2px rgba(255,255,255,.17),inset 0 -5px 10px rgba(4,13,32,.35);border:1px solid rgba(145,183,255,.3);touch-action:manipulation;}
+  .board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(5px,1.2vw,10px);position:relative;z-index:1}
+  .slot{aspect-ratio:1;border:0;padding:0;background:transparent;border-radius:50%;position:relative;cursor:pointer;display:grid;place-items:center;min-width:0;isolation:isolate}
+  .slot:before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(145deg,#0c1b39,#142b54);box-shadow:inset 0 5px 9px rgba(0,0,0,.5),inset 0 -1px 2px rgba(125,168,235,.1);z-index:-1}
+  .slot:after{content:"";position:absolute;inset:8%;border-radius:50%;box-shadow:inset 0 1px 2px rgba(255,255,255,.035);pointer-events:none}
+  .disc{width:88%;height:88%;border-radius:50%;display:block;position:relative;z-index:2;transform:scale(.98);box-shadow:inset 0 4px 5px rgba(255,255,255,.24),inset 0 -6px 9px rgba(0,0,0,.24),0 4px 8px rgba(0,0,0,.26)}
+  .disc.red{background:radial-gradient(circle at 31% 23%,#ffb7bd 0%,#ff6478 34%,#e43c5c 72%,#a91e43 100%)}
+  .disc.yellow{background:radial-gradient(circle at 31% 23%,#fff3bc 0%,#ffda79 35%,#ffbc42 72%,#b96b1d 100%)}
+  .disc.drop{animation:dropIn .34s cubic-bezier(.18,.82,.3,1.15)}
+  .slot.win .disc{animation:winPulse .72s ease-in-out infinite alternate;outline:3px solid rgba(255,255,255,.9);outline-offset:2px}
+  .slot:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;z-index:3}
+  .slot:not(:disabled):hover:before{background:linear-gradient(145deg,#142a50,#1d3b6b)}
+  .slot.column-active:after{inset:3%;border:1px solid rgba(111,235,225,.2);box-shadow:inset 0 0 12px rgba(99,229,224,.07)}
+  @keyframes dropIn{0%{transform:translateY(-260%) scale(.82);opacity:.55}75%{transform:translateY(5%) scale(1.02)}100%{transform:translateY(0) scale(.98);opacity:1}}
+  @keyframes winPulse{from{filter:brightness(1);box-shadow:0 0 0 0 rgba(255,255,255,.24),inset 0 4px 5px rgba(255,255,255,.24),0 4px 8px rgba(0,0,0,.26)}to{filter:brightness(1.28);box-shadow:0 0 18px 5px rgba(255,255,255,.25),inset 0 4px 5px rgba(255,255,255,.24),0 4px 8px rgba(0,0,0,.26)}}
+  .board-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:15px 2px 0;color:var(--muted);font-size:10px}
+  .board-footer span{display:flex;align-items:center;gap:6px}
+  .keycap{display:inline-grid;place-items:center;min-width:20px;height:19px;padding:0 5px;border-radius:5px;border:1px solid rgba(159,183,225,.23);background:rgba(9,17,34,.5);color:#c4d2ea;font-size:9px;font-weight:800}
+  .controls{display:flex;justify-content:center;gap:9px;margin-top:18px;flex-wrap:wrap}
+  .primary-btn,.ghost-btn{padding:10px 15px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .primary-btn{background:linear-gradient(135deg,#4dcfc9,#39aeb5);border-color:rgba(112,246,237,.32);color:#071c2b;box-shadow:0 7px 18px rgba(39,190,184,.18)}
+  .primary-btn:hover{background:linear-gradient(135deg,#74e8df,#43c7c6);transform:translateY(-1px)}
+  .ghost-btn{background:rgba(10,18,36,.35);color:#c3d1e9}
+  .ghost-btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
+  .side-column{display:grid;gap:15px}
+  .side-card{padding:17px}
+  .side-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .side-heading h2{margin:0;font-size:12px;letter-spacing:.04em}
+  .side-heading small{color:var(--muted);font-size:9px}
+  .how-list{display:grid;gap:13px}
+  .how-item{display:flex;align-items:flex-start;gap:10px}
+  .how-icon{width:29px;height:29px;flex:0 0 auto;border:1px solid rgba(141,177,240,.16);border-radius:9px;background:rgba(59,88,139,.22);display:grid;place-items:center;color:#91e9e5;font-size:13px}
+  .how-item strong{display:block;font-size:10px;margin:1px 0 4px;color:#e3ebfb}
+  .how-item p{margin:0;color:var(--muted);font-size:10px;line-height:1.45}
+  .mini-score{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .mini-stat{padding:11px 7px;background:rgba(8,16,33,.35);border:1px solid rgba(150,178,225,.11);border-radius:11px;text-align:center}
+  .mini-stat strong{display:block;font-size:20px;font-weight:900;letter-spacing:-.04em}
+  .mini-stat span{display:block;font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+  .reset-link{border:0;background:transparent;color:#8396b8;font-size:9px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:4px}
+  .reset-link:hover{color:#dce8ff}
+  .win-message{display:none;margin:15px auto 0;width:min(100%,665px);padding:12px 14px;border:1px solid rgba(99,229,224,.26);background:linear-gradient(90deg,rgba(49,126,128,.18),rgba(32,69,105,.2));border-radius:13px;text-align:center;animation:fadeUp .3s ease}
+  .win-message.show{display:block}
+  .win-message strong{display:block;font-size:13px;color:#eaffff}
+  .win-message span{display:block;font-size:10px;color:#a8c6d4;margin-top:4px}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+  .footer-note{text-align:center;margin-top:22px;color:#667999;font-size:9px;letter-spacing:.04em}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,15px);padding:10px 15px;border:1px solid rgba(157,185,236,.2);border-radius:11px;background:#1b2b4a;color:#e7efff;font-size:11px;font-weight:700;box-shadow:0 12px 35px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.22s;z-index:20;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(3,8,18,.72);backdrop-filter:blur(8px);z-index:30;display:none;place-items:center;padding:20px}
+  .modal-backdrop.show{display:grid}
+  .modal{width:min(100%,390px);padding:25px;border-radius:22px;border:1px solid rgba(150,183,245,.25);background:linear-gradient(145deg,#1a2b4b,#101b33);box-shadow:0 25px 85px rgba(0,0,0,.5);text-align:center;animation:fadeUp .25s ease}
+  .modal-symbol{width:58px;height:58px;margin:0 auto 13px;border-radius:18px;display:grid;place-items:center;font-size:26px;background:rgba(94,222,205,.13);border:1px solid rgba(94,222,205,.25)}
+  .modal h2{font-size:22px;margin:0 0 7px;letter-spacing:-.03em}
+  .modal p{font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 18px}
+  .modal .primary-btn{width:100%;padding:12px}
+  .modal .ghost-btn{width:100%;margin-top:8px}
+  @media(max-width:850px){.game-layout{grid-template-columns:minmax(0,1fr) 240px}.game-card{padding:16px}.side-card{padding:14px}}
+  @media(max-width:700px){.app{padding:18px 13px 25px}.topbar{margin-bottom:22px}.hero{margin-bottom:20px}.game-layout{grid-template-columns:1fr}.side-column{grid-template-columns:1fr 1fr}.board-wrap{padding:10px;border-radius:16px}.score-strip{gap:6px}.player-card{padding:9px 8px;gap:7px}.player-name{font-size:10px}.player-caption{font-size:8px}.player-points{font-size:18px}.board-footer{font-size:9px}.how-item p{font-size:9px}}
+  @media(max-width:470px){.topbar{align-items:flex-start}.brand-mark{width:39px;height:39px}.brand-name{font-size:11px}.top-actions{gap:6px}.icon-btn{width:37px;height:37px}.game-toolbar{align-items:flex-start}.mode-switch{width:100%}.mode-btn{flex:1;padding:9px 6px;font-size:10px}.difficulty-wrap{margin-left:auto}.game-card{padding:12px}.board-wrap{padding:8px}.board{gap:5px}.score-strip{grid-template-columns:1fr auto 1fr}.player-token{width:16px;height:16px}.player-points{font-size:16px}.player-card{padding:8px 6px}.side-column{grid-template-columns:1fr}.side-card{padding:15px}.how-list{grid-template-columns:1fr 1fr;gap:11px}.board-footer{align-items:flex-start;flex-direction:column;gap:6px}.controls{margin-top:14px}.primary-btn,.ghost-btn{padding:10px 12px}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><rect x="3" y="3" width="26" height="26" rx="7" stroke="#8fb8ff" stroke-width="1.5"/><circle cx="11" cy="11" r="3.2" fill="#ff6178"/><circle cx="21" cy="11" r="3.2" fill="#ff6178"/><circle cx="11" cy="21" r="3.2" fill="#ffd166"/><circle cx="21" cy="21" r="3.2" fill="#ffd166"/></svg>
+      </div>
+      <div><div class="brand-name">ARCADE / CLASSICS</div><div class="brand-sub">A fresh take on a timeless game</div></div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="soundBtn" aria-label="Toggle sound" title="Toggle sound">♪</button>
+      <button class="icon-btn" id="helpBtn" aria-label="How to play" title="How to play">?</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">THE STRATEGY SHOWDOWN</div>
+    <h1><span>FOUR IN A ROW</span></h1>
+    <p>Drop your discs, outsmart your opponent, and connect four to claim the board.</p>
+  </section>
+
+  <main class="game-layout">
+    <section class="game-card" aria-label="Connect Four game">
+      <div class="game-toolbar">
+        <div class="mode-switch" role="group" aria-label="Game mode">
+          <button class="mode-btn active" data-mode="ai" aria-pressed="true">⚡ VS COMPUTER</button>
+          <button class="mode-btn" data-mode="local" aria-pressed="false">♟ 2 PLAYERS</button>
+        </div>
+        <label class="difficulty-wrap" id="difficultyWrap">LEVEL
+          <select id="difficulty" aria-label="Computer difficulty">
+            <option value="easy">Rookie</option><option value="medium" selected>Strategist</option><option value="hard">Master</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="score-strip">
+        <div class="player-card active" id="playerOneCard">
+          <span class="player-token red"></span><div style="min-width:0"><div class="player-name" id="playerOneName">YOU</div><div class="player-caption">RED DISC</div></div><strong class="player-points" id="playerOneScore">0</strong>
+        </div>
+        <div class="vs-mark">VS</div>
+        <div class="player-card right" id="playerTwoCard">
+          <span class="player-token yellow"></span><div style="min-width:0"><div class="player-name" id="playerTwoName">CPU</div><div class="player-caption">YELLOW DISC</div></div><strong class="player-points" id="playerTwoScore">0</strong>
+        </div>
+      </div>
+
+      <div class="turn-banner" id="turnBanner" aria-live="polite"><span class="turn-dot"></span><span id="turnText">Your turn — drop a red disc</span></div>
+      <div class="board-wrap">
+        <div class="board" id="board" role="grid" aria-label="Connect Four board, 6 rows by 7 columns"></div>
+      </div>
+      <div class="win-message" id="winMessage" aria-live="polite"><strong id="winTitle">Nice move!</strong><span id="winSubtitle">Four connected. Round complete.</span></div>
+      <div class="board-footer">
+        <span><span class="keycap">←</span><span class="keycap">→</span> choose column <span class="keycap">↵</span> drop</span>
+        <span>6 ROWS <b style="color:#5b78ae">·</b> 7 COLUMNS</span>
+      </div>
+      <div class="controls">
+        <button class="primary-btn" id="newRoundBtn">↻ <span>NEW ROUND</span></button>
+        <button class="ghost-btn" id="undoBtn" disabled>↶ <span>UNDO</span></button>
+        <button class="ghost-btn" id="resetBtn">⟲ <span>RESET MATCH</span></button>
+      </div>
+    </section>
+
+    <aside class="side-column">
+      <section class="side-card">
+        <div class="side-heading"><h2>HOW TO PLAY</h2><small>THE BASICS</small></div>
+        <div class="how-list">
+          <div class="how-item"><div class="how-icon">↓</div><div><strong>Drop a disc</strong><p>Choose any column. Your disc falls to the lowest open space.</p></div></div>
+          <div class="how-item"><div class="how-icon">✣</div><div><strong>Make a connection</strong><p>Line up four of your discs horizontally, vertically or diagonally.</p></div></div>
+          <div class="how-item"><div class="how-icon">♜</div><div><strong>Think ahead</strong><p>Build your line while blocking your opponent's next move.</p></div></div>
+        </div>
+      </section>
+      <section class="side-card">
+        <div class="side-heading"><h2>MATCH RECORD</h2><button class="reset-link" id="clearStatsBtn">reset stats</button></div>
+        <div class="mini-score">
+          <div class="mini-stat"><strong id="winsStat">0</strong><span>Wins</span></div>
+          <div class="mini-stat"><strong id="lossesStat">0</strong><span>Losses</span></div>
+          <div class="mini-stat"><strong id="drawsStat">0</strong><span>Draws</span></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+  <div class="footer-note">BUILT FOR BIG BRAIN MOVES · NO DOWNLOADS OR SIGN-IN REQUIRED</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-symbol" id="modalSymbol">✦</div>
+    <h2 id="modalTitle">How to play</h2>
+    <p id="modalBody">Take turns dropping discs into the columns. The first player to connect four discs in a row—horizontally, vertically or diagonally—wins.</p>
+    <button class="primary-btn" id="modalPrimary">LET'S PLAY</button>
+    <button class="ghost-btn" id="modalSecondary">CLOSE</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const ROWS = 6, COLS = 7;
+  const STORAGE_KEY = 'fourInARowArcade_v1';
+  const $ = (id) => document.getElementById(id);
+  const boardEl = $('board');
+  const slots = [];
+  let board = emptyBoard();
+  let currentPlayer = 1;
+  let mode = 'ai';
+  let difficulty = 'medium';
+  let gameOver = false;
+  let thinking = false;
+  let hoverCol = -1;
+  let selectedCol = 3;
+  let history = [];
+  let winningCells = [];
+  let aiTimer = null;
+  let turnToken = 0;
+  let soundOn = true;
+  let audioCtx = null;
+  let toastTimer = null;
+  let scores = loadScores();
+
+  function emptyBoard(){ return Array.from({length:ROWS}, () => Array(COLS).fill(0)); }
+  function loadScores(){
+    try { const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)); return {wins:Number(raw?.wins)||0,losses:Number(raw?.losses)||0,draws:Number(raw?.draws)||0,p1:Number(raw?.p1)||0,p2:Number(raw?.p2)||0}; }
+    catch { return {wins:0,losses:0,draws:0,p1:0,p2:0}; }
+  }
+  function saveScores(){ try { localStorage.setItem(STORAGE_KEY, JSON.stringify(scores)); } catch {} }
+  function initBoard(){
+    boardEl.innerHTML = '';
+    slots.length = 0;
+    for(let r=0;r<ROWS;r++){
+      for(let c=0;c<COLS;c++){
+        const slot = document.createElement('button');
+        slot.type='button'; slot.className='slot'; slot.dataset.row=r; slot.dataset.col=c;
+        slot.setAttribute('role','gridcell'); slot.setAttribute('aria-label',`Row ${r+1}, column ${c+1}, empty`);
+        slot.addEventListener('click', () => makeMove(c));
+        slot.addEventListener('mouseenter', () => { hoverCol=c; render(); });
+        slot.addEventListener('focus', () => { selectedCol=c; render(); });
+        slot.addEventListener('touchstart', () => { hoverCol=c; }, {passive:true});
+        const disc=document.createElement('span');disc.className='disc';slot.appendChild(disc);
+        boardEl.appendChild(slot);slots.push(slot);
+      }
+    }
+    boardEl.addEventListener('mouseleave', () => { hoverCol=-1; render(); });
+    render();
+  }
+  function cellIndex(r,c){return r*COLS+c;}
+  function landingRow(b,col){for(let r=ROWS-1;r>=0;r--)if(b[r][col]===0)return r;return -1;}
+  function validColumns(b=board){return [3,2,4,1,5,0,6].filter(c=>landingRow(b,c)!==-1);}
+  function isDraw(b=board){return validColumns(b).length===0;}
+  function winningLine(b,row,col,player){
+    const directions=[[0,1],[1,0],[1,1],[1,-1]];
+    for(const [dr,dc] of directions){
+      const line=[[row,col]];
+      for(const sign of [-1,1]){
+        let r=row+dr*sign,c=col+dc*sign;
+        while(r>=0&&r<ROWS&&c>=0&&c<COLS&&b[r][c]===player){line.push([r,c]);r+=dr*sign;c+=dc*sign;}
+      }
+      if(line.length>=4)return line;
+    }
+    return [];
+  }
+  function hasWinner(b,player){
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(b[r][c]===player&&winningLine(b,r,c,player).length>=4)return true;
+    return false;
+  }
+  function render(lastMove=null){
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+      const slot=slots[cellIndex(r,c)],disc=slot.firstElementChild,v=board[r][c];
+      disc.className='disc'+(v===1?' red':v===2?' yellow':'');
+      if(lastMove&&lastMove.row===r&&lastMove.col===c&&v!==0)disc.classList.add('drop');
+      slot.classList.toggle('win',winningCells.some(([wr,wc])=>wr===r&&wc===c));
+      slot.classList.toggle('column-active',!gameOver&&c===(hoverCol>=0?hoverCol:selectedCol));
+      slot.disabled=gameOver||thinking||currentPlayer===2&&mode==='ai'||landingRow(board,c)===-1;
+      slot.setAttribute('aria-label',`Row ${r+1}, column ${c+1}, ${v===1?'red disc':v===2?'yellow disc':'empty'}`);
+    }
+    $('playerOneCard').classList.toggle('active',!gameOver&&currentPlayer===1);
+    $('playerTwoCard').classList.toggle('active',!gameOver&&currentPlayer===2);
+    $('playerOneName').textContent='YOU';
+    $('playerTwoName').textContent=mode==='ai'?'CPU':'PLAYER 2';
+    $('playerOneScore').textContent=scores.p1;
+    $('playerTwoScore').textContent=scores.p2;
+    $('winsStat').textContent=scores.wins;
+    $('lossesStat').textContent=scores.losses;
+    $('drawsStat').textContent=scores.draws;
+    const dot=$('turnBanner').querySelector('.turn-dot');
+    dot.classList.toggle('yellow',currentPlayer===2);
+    $('turnText').textContent=gameOver?'Round complete':thinking?'Computer is thinking…':currentPlayer===1?'Your turn — drop a red disc':mode==='ai'?'Computer turn — yellow disc':'Player 2 turn — drop yellow';
+    $('undoBtn').disabled=history.length===0||thinking||gameOver;
+    $('winMessage').classList.toggle('show',gameOver);
+    $('difficultyWrap').style.visibility=mode==='ai'?'visible':'hidden';
+    document.querySelectorAll('.mode-btn').forEach(btn=>{const active=btn.dataset.mode===mode;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));});
+  }
+  function setMode(next){if(mode===next)return;mode=next;cancelAI();startRound();}
+  function startRound(){
+    cancelAI(); turnToken++; board=emptyBoard();currentPlayer=1;gameOver=false;thinking=false;history=[];winningCells=[];hoverCol=-1;selectedCol=3;
+    $('winMessage').classList.remove('show');render();
+  }
+  function cancelAI(){if(aiTimer!==null){clearTimeout(aiTimer);aiTimer=null;}thinking=false;}
+  function makeMove(col){
+    if(gameOver||thinking||(mode==='ai'&&currentPlayer===2))return;
+    const row=landingRow(board,col);
+    if(row<0){showToast('That column is full');playTone(150,.07,'sawtooth');return;}
+    board[row][col]=currentPlayer;
+    const player=currentPlayer;
+    history.push({row,col,player});
+    playTone(player===1?460:360,.055,'sine');
+    render({row,col});
+    const line=winningLine(board,row,col,player);
+    if(line.length>=4){winningCells=line;finishGame(player);return;}
+    if(isDraw()){finishGame(0);return;}
+    currentPlayer=player===1?2:1;
+    render();
+    if(mode==='ai'&&currentPlayer===2)scheduleAI();
+  }
+  function finishGame(winner){
+    gameOver=true;thinking=false;cancelAI();turnToken++;
+    if(winner===1){scores.wins++;scores.p1++;$('winTitle').textContent='Victory is yours!';$('winSubtitle').textContent='Four connected. Great strategy.';showModal('🏆','You win!','A brilliant connection. Ready for another round?','PLAY AGAIN');playTone(720,.13,'sine');setTimeout(()=>playTone(920,.18,'sine'),130);}
+    else if(winner===2){scores.losses++;scores.p2++;$('winTitle').textContent=mode==='ai'?'The computer wins this round':'Player 2 wins!';$('winSubtitle').textContent='Yellow made the connection. Rematch?';showModal('✨',mode==='ai'?'Computer wins':'Player 2 wins','Good game. A new round is waiting.','REMATCH');playTone(230,.18,'triangle');}
+    else{scores.draws++;$('winTitle').textContent='It’s a draw!';$('winSubtitle').textContent='The board is full. Nobody gives way.';showModal('🤝','Draw game','No spaces left and no four in a row. Try again?','PLAY AGAIN');playTone(420,.12,'sine');}
+    saveScores();render();
+  }
+  function scheduleAI(){
+    thinking=true;render();const token=turnToken;
+    aiTimer=setTimeout(()=>{
+      aiTimer=null;
+      if(token!==turnToken||gameOver||mode!=='ai'||currentPlayer!==2)return;
+      const col=chooseAIMove();thinking=false;
+      if(col!==undefined)makeAIMove(col);
+    },difficulty==='easy'?360:520);
+  }
+  function makeAIMove(col){
+    const row=landingRow(board,col);if(row<0)return;
+    board[row][col]=2;history.push({row,col,player:2});playTone(370,.06,'triangle');render({row,col});
+    const line=winningLine(board,row,col,2);
+    if(line.length>=4){winningCells=line;finishGame(2);return;}
+    if(isDraw()){finishGame(0);return;}
+    currentPlayer=1;render();
+  }
+  function chooseAIMove(){
+    const valid=validColumns(board);if(!valid.length)return undefined;
+    // Always take an immediate win, then block the player's immediate win.
+    for(const col of valid){const row=landingRow(board,col);board[row][col]=2;const win=winningLine(board,row,col,2).length>=4;board[row][col]=0;if(win)return col;}
+    for(const col of valid){const row=landingRow(board,col);board[row][col]=1;const threat=winningLine(board,row,col,1).length>=4;board[row][col]=0;if(threat)return col;}
+    if(difficulty==='easy'){
+      const weighted=[];for(const c of valid){const weight=c===3?4:(c===2||c===4?3:(c===1||c===5?2:1));for(let i=0;i<weight;i++)weighted.push(c);}
+      return weighted[Math.floor(Math.random()*weighted.length)];
+    }
+    const depth=difficulty==='medium'?3:5;
+    const result=minimax(board,depth,-Infinity,Infinity,true,2,1);
+    return result.col??valid[Math.floor(Math.random()*valid.length)];
+  }
+  function evaluateBoard(b,ai,human){
+    let score=0;
+    for(let r=0;r<ROWS;r++)if(b[r][3]===ai)score+=7;else if(b[r][3]===human)score-=7;
+    const windows=[];
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS-3;c++)windows.push([b[r][c],b[r][c+1],b[r][c+2],b[r][c+3]]);
+    for(let c=0;c<COLS;c++)for(let r=0;r<ROWS-3;r++)windows.push([b[r][c],b[r+1][c],b[r+2][c],b[r+3][c]]);
+    for(let r=0;r<ROWS-3;r++)for(let c=0;c<COLS-3;c++)windows.push([b[r][c],b[r+1][c+1],b[r+2][c+2],b[r+3][c+3]]);
+    for(let r=3;r<ROWS;r++)for(let c=0;c<COLS-3;c++)windows.push([b[r][c],b[r-1][c+1],b[r-2][c+2],b[r-3][c+3]]);
+    for(const w of windows){const a=w.filter(x=>x===ai).length,h=w.filter(x=>x===human).length,e=w.filter(x=>x===0).length;
+      if(a===4)score+=100000;else if(a===3&&e===1)score+=95;else if(a===2&&e===2)score+=12;
+      if(h===4)score-=100000;else if(h===3&&e===1)score-=115;else if(h===2&&e===2)score-=14;
+    }
+    return score;
+  }
+  function minimax(b,depth,alpha,beta,maximizing,ai,human){
+    const valid=validColumns(b);
+    if(hasWinner(b,ai))return {score:100000+depth};
+    if(hasWinner(b,human))return {score:-100000-depth};
+    if(depth===0||valid.length===0)return {score:evaluateBoard(b,ai,human)};
+    let bestCol=valid[0];
+    if(maximizing){let value=-Infinity;for(const col of valid){const row=landingRow(b,col);b[row][col]=ai;const score=minimax(b,depth-1,alpha,beta,false,ai,human).score;b[row][col]=0;if(score>value){value=score;bestCol=col;}alpha=Math.max(alpha,value);if(alpha>=beta)break;}return {score:value,col:bestCol};}
+    let value=Infinity;for(const col of valid){const row=landingRow(b,col);b[row][col]=human;const score=minimax(b,depth-1,alpha,beta,true,ai,human).score;b[row][col]=0;if(score<value){value=score;bestCol=col;}beta=Math.min(beta,value);if(alpha>=beta)break;}return {score:value,col:bestCol};
+  }
+  function undo(){
+    if(!history.length||thinking||gameOver)return;
+    cancelAI();turnToken++;
+    const first=history.pop();board[first.row][first.col]=0;
+    if(mode==='ai'&&first.player===2&&history.length){const previous=history.pop();board[previous.row][previous.col]=0;}
+    currentPlayer=mode==='ai'?1:first.player;
+    winningCells=[];render();playTone(280,.07,'sine');
+  }
+  function showToast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1800);}
+  function showModal(symbol,title,body,primary){$('modalSymbol').textContent=symbol;$('modalTitle').textContent=title;$('modalBody').textContent=body;$('modalPrimary').textContent=primary;$('modalBackdrop').classList.add('show');}
+  function closeModal(){$('modalBackdrop').classList.remove('show');}
+  function playTone(freq,duration,type){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type||'sine';osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.07,audioCtx.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration+.02);}catch{}}
+
+  document.querySelectorAll('.mode-btn').forEach(btn=>btn.addEventListener('click',()=>setMode(btn.dataset.mode)));
+  $('difficulty').addEventListener('change',e=>{difficulty=e.target.value;startRound();showToast(`${e.target.selectedOptions[0].text} level selected`);});
+  $('newRoundBtn').addEventListener('click',()=>{closeModal();startRound();});
+  $('undoBtn').addEventListener('click',undo);
+  $('resetBtn').addEventListener('click',()=>{closeModal();startRound();showToast('Round restarted');});
+  $('clearStatsBtn').addEventListener('click',()=>{scores={wins:0,losses:0,draws:0,p1:0,p2:0};saveScores();render();showToast('Match record reset');});
+  $('soundBtn').addEventListener('click',()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'♪':'♩';$('soundBtn').setAttribute('aria-label',soundOn?'Mute sound':'Enable sound');if(soundOn)playTone(520,.08,'sine');});
+  $('helpBtn').addEventListener('click',()=>showModal('ⓘ','How to play','Take turns dropping discs into any column. The first player to connect four discs horizontally, vertically or diagonally wins. Use the arrow keys to choose a column and Enter or Space to drop.','GOT IT'));
+  $('modalPrimary').addEventListener('click',()=>{closeModal();if(gameOver)startRound();});
+  $('modalSecondary').addEventListener('click',closeModal);
+  $('modalBackdrop').addEventListener('click',e=>{if(e.target===$('modalBackdrop'))closeModal();});
+  window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){closeModal();return;}
+    if($('modalBackdrop').classList.contains('show'))return;
+    if(['ArrowLeft','ArrowRight','ArrowDown',' ','Enter'].includes(e.key))e.preventDefault();
+    if(e.key==='ArrowLeft'){selectedCol=Math.max(0,selectedCol-1);render();}
+    else if(e.key==='ArrowRight'){selectedCol=Math.min(COLS-1,selectedCol+1);render();}
+    else if(e.key==='ArrowDown'||e.key===' '||e.key==='Enter'){makeMove(selectedCol);}
+  });
+  // Allow selecting a column by tapping the board's column; click a cell to drop.
+  initBoard();render();
+})();
+</script>
+</body>
+</html>
